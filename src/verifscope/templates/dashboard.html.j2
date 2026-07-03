@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VerifScope report &middot; {{ summary.name }}</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --excellent: #22c55e;
+    --good: #4ade80;
+    --fair: #facc15;
+    --poor: #ef4444;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #14213d 0%, var(--bg) 100%);
+  }
+  header h1 { margin: 0 0 4px; font-size: 26px; }
+  header .sub { color: var(--muted); font-size: 14px; }
+  main { padding: 32px 40px 64px; max-width: 1100px; margin: 0 auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 32px; font-weight: 700; margin-top: 6px; }
+  section { margin-bottom: 40px; }
+  section h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: .03em; }
+  tr:hover td { background: var(--panel-2); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; min-width: 90px; }
+  .bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+  .pct { display: inline-flex; align-items: center; gap: 8px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .excellent { color: var(--excellent); } .excellent-bg { background: var(--excellent); }
+  .good { color: var(--good); } .good-bg { background: var(--good); }
+  .fair { color: var(--fair); } .fair-bg { background: var(--fair); }
+  .poor { color: var(--poor); } .poor-bg { background: var(--poor); }
+  .prio { font-weight: 700; }
+  .prio-high { color: var(--poor); }
+  .prio-med { color: var(--fair); }
+  .prio-low { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px; border-top: 1px solid var(--border); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VerifScope report</h1>
+  <div class="sub">{{ summary.name }}</div>
+  {% if summary.metadata %}
+  <div class="meta">
+    {% for key, value in summary.metadata.items() %}
+    <span><b>{{ key }}:</b> {{ value }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</header>
+<main>
+  <div class="cards">
+    <div class="card">
+      <div class="label">Overall</div>
+      <div class="value {{ grade(summary.overall_coverage_pct) }}">{{ "%.2f"|format(summary.overall_coverage_pct) }}%</div>
+    </div>
+    <div class="card">
+      <div class="label">Functional</div>
+      <div class="value {{ grade(summary.functional_coverage_pct) }}">{{ "%.2f"|format(summary.functional_coverage_pct) }}%</div>
+    </div>
+    <div class="card">
+      <div class="label">Code</div>
+      <div class="value {{ grade(summary.code_coverage_pct) }}">{{ "%.2f"|format(summary.code_coverage_pct) }}%</div>
+    </div>
+    <div class="card">
+      <div class="label">Bins covered</div>
+      <div class="value">{{ summary.covered_bins }}/{{ summary.total_bins }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Coverage holes</div>
+      <div class="value {{ 'poor' if summary.hole_count else 'excellent' }}">{{ summary.hole_count }}</div>
+    </div>
+  </div>
+
+  {% macro pct_cell(pct) %}
+  <span class="pct">
+    <span class="bar"><span class="{{ grade(pct) }}-bg" style="width: {{ pct }}%"></span></span>
+    <span class="{{ grade(pct) }}">{{ "%.2f"|format(pct) }}%</span>
+  </span>
+  {% endmacro %}
+
+  <section>
+    <h2>Functional coverage</h2>
+    {% if summary.items %}
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Kind</th><th class="num">Bins</th><th>Coverage</th><th class="num">Weight</th></tr>
+      </thead>
+      <tbody>
+        {% for it in summary.items %}
+        <tr>
+          <td>{{ it.name }}</td>
+          <td><span class="pill">{{ it.kind }}</span></td>
+          <td class="num">{{ it.covered_bins }}/{{ it.total_bins }}</td>
+          <td>{{ pct_cell(it.coverage_pct) }}</td>
+          <td class="num">{{ "%g"|format(it.weight) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No functional coverage data.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Code coverage</h2>
+    {% if summary.modules %}
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          {% for name in metric_names %}<th>{{ name }}</th>{% endfor %}
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mod in summary.modules %}
+        <tr>
+          <td>{{ mod.name }}</td>
+          {% for name in metric_names %}
+          <td>{% if name in mod.metrics %}{{ pct_cell(mod.metrics[name]) }}{% else %}<span class="empty">-</span>{% endif %}</td>
+          {% endfor %}
+          <td>{{ pct_cell(mod.coverage_pct) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No code coverage data.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Coverage holes {% if total_holes %}({{ total_holes }}){% endif %}</h2>
+    {% if holes %}
+    <table>
+      <thead>
+        <tr><th class="num">Priority</th><th>Scope</th><th>Bin</th><th class="num">Hits</th><th class="num">Needs</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        {% for h in holes %}
+        <tr>
+          <td class="num prio {{ 'prio-high' if h.priority >= 7 else ('prio-med' if h.priority >= 4 else 'prio-low') }}">{{ h.priority }}</td>
+          <td>{{ h.scope_name }} <span class="empty">({{ h.scope_kind }})</span></td>
+          <td>{{ h.bin_name }}</td>
+          <td class="num">{{ h.hits }}</td>
+          <td class="num">{{ h.at_least }}</td>
+          <td>{{ h.description or "" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if total_holes > holes|length %}
+    <p class="empty">Showing top {{ holes|length }} of {{ total_holes }} holes.</p>
+    {% endif %}
+    {% else %}
+    <p class="empty">No coverage holes. Every bin is covered.</p>
+    {% endif %}
+  </section>
+</main>
+<footer>Generated by VerifScope &middot; verification coverage scope analyzer</footer>
+</body>
+</html>

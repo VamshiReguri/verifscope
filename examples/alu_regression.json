@@ -1,0 +1,50 @@
+{
+  "name": "alu_verification",
+  "metadata": {
+    "dut": "alu",
+    "run": "regression-2026-07-03",
+    "seed": 98765
+  },
+  "functional": {
+    "coverpoints": [
+      {
+        "name": "opcode",
+        "weight": 2.0,
+        "bins": [
+          { "name": "ADD", "hits": 90 },
+          { "name": "SUB", "hits": 60 },
+          { "name": "SHL", "hits": 15, "priority": 6 },
+          { "name": "SHR", "hits": 9, "priority": 6 },
+          { "name": "MUL", "hits": 0, "priority": 9 }
+        ]
+      },
+      {
+        "name": "flags",
+        "bins": [
+          { "name": "carry", "hits": 22 },
+          { "name": "overflow", "hits": 3, "priority": 8 }
+        ]
+      }
+    ],
+    "crosses": [
+      {
+        "name": "opcode_x_flags",
+        "coverpoints": ["opcode", "flags"],
+        "weight": 1.5,
+        "bins": [
+          { "name": "ADD.overflow", "hits": 4, "priority": 7 },
+          { "name": "SUB.overflow", "hits": 0, "priority": 7 }
+        ]
+      }
+    ]
+  },
+  "code": {
+    "modules": [
+      {
+        "name": "alu_shift",
+        "line": { "covered": 68, "total": 80 },
+        "branch": { "covered": 22, "total": 28 }
+      }
+    ]
+  }
+}

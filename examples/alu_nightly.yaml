@@ -1,0 +1,54 @@
+name: alu_verification
+metadata:
+  dut: alu
+  run: nightly-2026-07-03
+  seed: 12345
+functional:
+  coverpoints:
+    - name: opcode
+      weight: 2.0
+      description: ALU operation selector
+      bins:
+        - {name: ADD, hits: 128}
+        - {name: SUB, hits: 74}
+        - {name: AND, hits: 55}
+        - {name: OR,  hits: 41}
+        - {name: XOR, hits: 12}
+        - {name: SHL, hits: 0, priority: 6, description: "left shift never exercised"}
+        - {name: SHR, hits: 0, priority: 6, description: "right shift never exercised"}
+        - {name: MUL, hits: 0, priority: 9, description: "multiply path uncovered"}
+    - name: operand_a
+      description: Class of the first operand
+      bins:
+        - {name: zero, hits: 30}
+        - {name: max,  hits: 8}
+        - {name: min,  hits: 5}
+        - {name: random, hits: 220}
+    - name: flags
+      bins:
+        - {name: carry, hits: 40}
+        - {name: zero,  hits: 60}
+        - {name: overflow, hits: 0, priority: 8, description: "overflow flag not hit"}
+        - {name: negative, hits: 25}
+  crosses:
+    - name: opcode_x_flags
+      coverpoints: [opcode, flags]
+      weight: 1.5
+      bins:
+        - {name: "ADD.carry", hits: 12}
+        - {name: "ADD.overflow", hits: 0, priority: 7}
+        - {name: "SUB.negative", hits: 9}
+        - {name: "SUB.overflow", hits: 0, priority: 7}
+        - {name: "MUL.carry", hits: 0, priority: 5}
+code:
+  modules:
+    - name: alu_core
+      line:   {covered: 142, total: 150}
+      branch: {covered: 48,  total: 64}
+      toggle: {covered: 410, total: 512}
+    - name: alu_flags
+      line:   {covered: 60, total: 72}
+      branch: {covered: 18, total: 30}
+    - name: alu_shift
+      line:   {covered: 20, total: 80}
+      branch: {covered: 4,  total: 28}
